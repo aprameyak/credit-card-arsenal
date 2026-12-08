@@ -839,3 +839,48 @@ export function getCardById(
 ): Card | undefined {
   return (catalog ?? CARD_DATABASE).find((c) => c.id === id);
 }
+
+export interface CatalogValidationIssue {
+  cardId: string;
+  message: string;
+}
+
+/**
+ * Lightweight integrity check for the card catalog: flags reward rules with
+ * empty categories, non-positive multipliers, or negative caps, and cards
+ * with a negative base reward rate. Returns [] for a healthy catalog.
+ */
+export function validateCardCatalog(
+  catalog: Card[] = CARD_DATABASE
+): CatalogValidationIssue[] {
+  const issues: CatalogValidationIssue[] = [];
+  for (const card of catalog) {
+    if (!Number.isFinite(card.baseRewardRate) || card.baseRewardRate < 0) {
+      issues.push({
+        cardId: card.id,
+        message: `baseRewardRate must be a non-negative number, got ${card.baseRewardRate}`,
+      });
+    }
+    card.categoryRewards.forEach((rule, index) => {
+      if (!rule.category || rule.category.trim().length === 0) {
+        issues.push({
+          cardId: card.id,
+          message: `categoryRewards[${index}] has an empty category`,
+        });
+      }
+      if (!Number.isFinite(rule.multiplier) || rule.multiplier <= 0) {
+        issues.push({
+          cardId: card.id,
+          message: `categoryRewards[${index}] (${rule.category}) must have a positive multiplier, got ${rule.multiplier}`,
+        });
+      }
+      if (rule.cap != null && (!Number.isFinite(rule.cap) || rule.cap < 0)) {
+        issues.push({
+          cardId: card.id,
+          message: `categoryRewards[${index}] (${rule.category}) cap must be null or a non-negative number, got ${rule.cap}`,
+        });
+      }
+    });
+  }
+  return issues;
+}
