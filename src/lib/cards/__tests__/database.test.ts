@@ -166,3 +166,76 @@ describe("validateCardCatalog", () => {
     expect(new Set(issues.map((i) => i.cardId))).toEqual(new Set(["bad-a", "bad-b"]));
   });
 });
+
+describe("validateCardCatalog extended checks", () => {
+  it("flags an unknown reward type", () => {
+    const catalog = [
+      healthyCard({
+        categoryRewards: [
+          {
+            category: "dining",
+            multiplier: 3,
+            rewardType: "vouchers" as unknown as "cashback",
+            cap: null,
+            period: "permanent",
+            effectiveFrom: "2024-01-01",
+            effectiveTo: null,
+            lastVerifiedAt: "2025-01-01",
+          },
+        ],
+      }),
+    ];
+    const issues = validateCardCatalog(catalog);
+    expect(issues).toHaveLength(1);
+    expect(issues[0]!.message).toContain("unknown rewardType");
+  });
+
+  it("flags a reward rule whose terms have expired", () => {
+    const catalog = [
+      healthyCard({
+        categoryRewards: [
+          {
+            category: "dining",
+            multiplier: 3,
+            rewardType: "cashback",
+            cap: null,
+            period: "permanent",
+            effectiveFrom: "2024-01-01",
+            effectiveTo: "2024-06-01",
+            lastVerifiedAt: "2025-01-01",
+          },
+        ],
+      }),
+    ];
+    const issues = validateCardCatalog(catalog);
+    expect(issues).toHaveLength(1);
+    expect(issues[0]!.message).toContain("in the past");
+  });
+
+  it("ignores a future effectiveTo", () => {
+    const catalog = [
+      healthyCard({
+        categoryRewards: [
+          {
+            category: "dining",
+            multiplier: 3,
+            rewardType: "cashback",
+            cap: null,
+            period: "permanent",
+            effectiveFrom: "2024-01-01",
+            effectiveTo: "2099-01-01",
+            lastVerifiedAt: "2025-01-01",
+          },
+        ],
+      }),
+    ];
+    expect(validateCardCatalog(catalog)).toEqual([]);
+  });
+
+  it("flags duplicate card ids", () => {
+    const card = healthyCard();
+    const issues = validateCardCatalog([card, healthyCard()]);
+    expect(issues).toHaveLength(1);
+    expect(issues[0]!.message).toContain("duplicate card id");
+  });
+});
