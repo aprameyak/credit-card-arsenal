@@ -847,14 +847,26 @@ export interface CatalogValidationIssue {
 
 /**
  * Lightweight integrity check for the card catalog: flags reward rules with
- * empty categories, non-positive multipliers, or negative caps, and cards
- * with a negative base reward rate. Returns [] for a healthy catalog.
+ * empty categories, non-positive multipliers, unknown reward types, expired
+ * terms, or negative caps, cards with a negative base reward rate, and
+ * duplicate card ids. Returns [] for a healthy catalog.
  */
 export function validateCardCatalog(
   catalog: Card[] = CARD_DATABASE
 ): CatalogValidationIssue[] {
   const issues: CatalogValidationIssue[] = [];
+  const seenIds = new Set<string>();
+  const knownRewardTypes: CategoryRewardRule["rewardType"][] = [
+    "cashback",
+    "points",
+    "miles",
+  ];
+  const now = new Date();
   for (const card of catalog) {
+    if (seenIds.has(card.id)) {
+      issues.push({ cardId: card.id, message: `duplicate card id: ${card.id}` });
+    }
+    seenIds.add(card.id);
     if (!Number.isFinite(card.baseRewardRate) || card.baseRewardRate < 0) {
       issues.push({
         cardId: card.id,
@@ -872,6 +884,22 @@ export function validateCardCatalog(
         issues.push({
           cardId: card.id,
           message: `categoryRewards[${index}] (${rule.category}) must have a positive multiplier, got ${rule.multiplier}`,
+        });
+      }
+      if (!knownRewardTypes.includes(rule.rewardType)) {
+        issues.push({
+          cardId: card.id,
+          message: `categoryRewards[${index}] (${rule.category}) has unknown rewardType "${rule.rewardType}"`,
+        });
+      }
+      if (
+        rule.effectiveTo != null &&
+        !Number.isNaN(new Date(rule.effectiveTo).getTime()) &&
+        new Date(rule.effectiveTo).getTime() < now.getTime()
+      ) {
+        issues.push({
+          cardId: card.id,
+          message: `categoryRewards[${index}] (${rule.category}) effectiveTo (${rule.effectiveTo}) is in the past`,
         });
       }
       if (rule.cap != null && (!Number.isFinite(rule.cap) || rule.cap < 0)) {
