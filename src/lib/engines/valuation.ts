@@ -112,6 +112,7 @@ export function mergeValuations(
 ): PointValuation[] {
   const map = new Map(DEFAULT_VALUATIONS.map((v) => [v.currency, { ...v }]));
   for (const v of user ?? []) {
+    if (!Number.isFinite(v.centsPerPoint) || v.centsPerPoint < 0) continue;
     map.set(v.currency, { ...v, isUserDefined: true });
   }
   return [...map.values()];
