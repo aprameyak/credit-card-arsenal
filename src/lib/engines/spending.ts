@@ -148,7 +148,7 @@ export function estimateCategoryRewards(
       ? elevatedSpend * (rule.multiplier / 100)
       : elevatedSpend * rule.multiplier;
   const remainderRaw =
-    rule.rewardType === "cashback"
+    baseRewardType(card) === "cashback"
       ? remainder * (baseMult / 100)
       : remainder * baseMult;
 
