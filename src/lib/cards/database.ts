@@ -10,6 +10,7 @@ import type {
 } from "../types";
 
 const VERIFIED = "2026-10-01";
+const CHECKED = "2026-12-26";
 
 function rule(
   category: SpendCategory,
@@ -163,14 +164,14 @@ export const CARD_DATABASE: Card[] = [
     baseRewardRate: 1,
     rewardCurrency: "Ultimate Rewards",
     rewardProgram: "Ultimate Rewards",
-    welcomeOffer: welcome({
-      description: "60,000 bonus points after $5,000 spend in 3 months",
-      bonusAmount: 60000,
+    welcomeOffer: { ...welcome({
+      description: "75,000 bonus points after $5,000 spend in 3 months",
+      bonusAmount: 75000,
       bonusType: "points",
       spendRequirement: 5000,
       timeWindowMonths: 3,
-      estimatedValue: 900,
-    }),
+      estimatedValue: 1125,
+    }), lastVerifiedAt: CHECKED },
     categoryRewards: [
       rule("dining", 3, "points"),
       rule("streaming", 3, "points"),
@@ -205,19 +206,19 @@ export const CARD_DATABASE: Card[] = [
     issuer: "Chase",
     cardName: "Sapphire Reserve",
     cardNetwork: "visa",
-    annualFee: 550,
+    annualFee: 795,
     foreignTransactionFee: 0,
     baseRewardRate: 1,
     rewardCurrency: "Ultimate Rewards",
     rewardProgram: "Ultimate Rewards",
-    welcomeOffer: welcome({
-      description: "60,000 bonus points after $5,000 spend in 3 months",
-      bonusAmount: 60000,
+    welcomeOffer: { ...welcome({
+      description: "100,000 bonus points after $6,000 spend in 3 months",
+      bonusAmount: 100000,
       bonusType: "points",
-      spendRequirement: 5000,
+      spendRequirement: 6000,
       timeWindowMonths: 3,
-      estimatedValue: 900,
-    }),
+      estimatedValue: 1500,
+    }), lastVerifiedAt: CHECKED },
     categoryRewards: [
       rule("travel", 8, "points", { directBookingOnly: true }),
       rule("flights", 4, "points"),
@@ -564,14 +565,14 @@ export const CARD_DATABASE: Card[] = [
     baseRewardRate: 2,
     rewardCurrency: "Capital One Miles",
     rewardProgram: "Capital One Miles",
-    welcomeOffer: welcome({
+    welcomeOffer: { ...welcome({
       description: "75,000 miles after $4,000 in 3 months",
       bonusAmount: 75000,
       bonusType: "miles",
       spendRequirement: 4000,
       timeWindowMonths: 3,
       estimatedValue: 1125,
-    }),
+    }), lastVerifiedAt: CHECKED },
     categoryRewards: [
       rule("travel", 10, "miles", { directBookingOnly: true }),
       rule("hotels", 10, "miles", { directBookingOnly: true }),
@@ -602,7 +603,7 @@ export const CARD_DATABASE: Card[] = [
     hasHotelBenefits: true,
     hasAirlineBenefits: true,
     tags: ["travel", "flexible_points"],
-    lastVerifiedAt: VERIFIED,
+    lastVerifiedAt: CHECKED,
     sourceReferences: ["capitalone.com"],
     active: true,
   },
@@ -694,14 +695,14 @@ export const CARD_DATABASE: Card[] = [
     baseRewardRate: 2,
     rewardCurrency: "USD",
     rewardProgram: "Cash Back",
-    welcomeOffer: welcome({
-      description: "$200 after $500 spend in 3 months",
-      bonusAmount: 200,
+    welcomeOffer: { ...welcome({
+      description: "$100 after $500 spend in 3 months",
+      bonusAmount: 100,
       bonusType: "cash",
       spendRequirement: 500,
       timeWindowMonths: 3,
-      estimatedValue: 200,
-    }),
+      estimatedValue: 100,
+    }), lastVerifiedAt: CHECKED },
     categoryRewards: [],
     credits: [],
     benefits: [],
@@ -773,7 +774,7 @@ export const CARD_DATABASE: Card[] = [
       estimatedValue: 300,
     }),
     categoryRewards: [
-      rule("dining", 4, "points"),
+      rule("dining", 4, "points", { cap: 2000, period: "quarterly" }),
       rule("groceries", 2, "points"),
       rule("streaming", 2, "points"),
       rule("gas", 2, "points"),
