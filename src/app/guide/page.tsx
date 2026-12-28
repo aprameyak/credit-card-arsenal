@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   Badge,
   EmptyState,
@@ -53,7 +54,26 @@ export default function GuidePage() {
     return (
       <div>
         <PageHeader title="Spending guide" description="Category → best card in your wallet." />
-        <EmptyState title="Add cards first" description="Routing needs at least one card." />
+        <EmptyState
+          title="No cards in your wallet yet"
+          description="Add your cards in onboarding or load a demo wallet in settings to see which card to use for each category."
+          action={
+            <div className="flex flex-wrap items-center justify-center gap-4">
+              <Link
+                href="/onboarding"
+                className="text-sm font-medium text-signal hover:underline"
+              >
+                Go to onboarding →
+              </Link>
+              <Link
+                href="/settings"
+                className="text-sm font-medium text-bone-muted hover:text-bone hover:underline"
+              >
+                Open settings
+              </Link>
+            </div>
+          }
+        />
       </div>
     );
   }
