@@ -1,37 +1,4 @@
-import type { Card, TransferPartner } from "../types";
-
-export function findTransferPartnersByName(
-  catalog: Card[],
-  name: string,
-  type?: TransferPartner["type"]
-): { program: string; partner: TransferPartner; cardIds: string[] }[] {
-  const needle = name.toLowerCase();
-  const hits: {
-    program: string;
-    partner: TransferPartner;
-    cardIds: string[];
-  }[] = [];
-
-  for (const card of catalog) {
-    for (const partner of card.transferPartners) {
-      if (type && partner.type !== type) continue;
-      if (!partner.name.toLowerCase().includes(needle)) continue;
-      const existing = hits.find(
-        (h) => h.program === card.rewardProgram && h.partner.name === partner.name
-      );
-      if (existing) {
-        existing.cardIds.push(card.id);
-      } else {
-        hits.push({
-          program: card.rewardProgram,
-          partner,
-          cardIds: [card.id],
-        });
-      }
-    }
-  }
-  return hits;
-}
+import type { Card } from "../types";
 
 export function ecosystemSynergyNote(
   catalog: Card[],

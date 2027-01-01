@@ -325,24 +325,6 @@ export function computeRouting(
   return optimizeSpending(cards, profile.spending, profile.valuations).routing;
 }
 
-export function diminishingReturnsNote(
-  profile: UserProfile,
-  catalog: Card[]
-): string {
-  const wallets = proposeTargetWallets(profile, catalog);
-  const optimized = wallets.find((w) => w.id === "optimized");
-  const simple = wallets.find((w) => w.id === "simple");
-  if (!optimized || !simple) {
-    return "Add spend and cards to compare simple vs. optimized wallets.";
-  }
-  const delta = optimized.netValue - simple.netValue;
-  const extraCards = optimized.cardIds.length - simple.cardIds.length;
-  if (extraCards <= 0 || delta <= 25) {
-    return "A lean wallet is close to your optimized stack — extra cards may not be worth the complexity.";
-  }
-  return `Moving from the simple to optimized target adds about $${Math.round(delta)}/yr net with ${extraCards} more card(s). Past that, each additional premium card usually adds less marginal value once category gaps are filled.`;
-}
-
 export function proposeTargetWallets(
   profile: UserProfile,
   catalog: Card[]
