@@ -1,0 +1,50 @@
+name: Stale card data check
+
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Find how stale the card data is
+        id: staleness
+        run: |
+          node -e '
+            const fs = require("fs");
+            const src = fs.readFileSync("src/lib/cards/database.ts", "utf8");
+            const get = (name) => {
+              const m = src.match(new RegExp(name + "\\s*=\\s*\"(\\d{4}-\\d{2}-\\d{2})\""));
+              if (!m) throw new Error("could not find " + name + " in database.ts");
+              return m[1];
+            };
+            const dates = ["VERIFIED", "CHECKED"].map(get);
+            const oldest = dates.sort()[0];
+            const days = Math.floor((Date.now() - new Date(oldest + "T00:00:00Z")) / 86400000);
+            console.log("oldest verified date: " + oldest + " (" + days + " days ago)");
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, "oldest=" + oldest + "\ndays=" + days + "\n");
+          '
+
+      - name: Open an issue if the data is stale
+        if: ${{ fromJSON(steps.staleness.outputs.days) > 120 }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OLDEST: ${{ steps.staleness.outputs.oldest }}
+          DAYS: ${{ steps.staleness.outputs.days }}
+        run: |
+          existing=$(gh issue list --state open --label stale-data --json number --jq 'length')
+          if [ "$existing" -gt 0 ]; then
+            echo "an open stale-data issue already exists, not opening another"
+            exit 0
+          fi
+          gh issue create \
+            --title "Card catalog data is ${DAYS} days stale" \
+            --label stale-data \
+            --body "The oldest \`lastVerifiedAt\` date in \`src/lib/cards/database.ts\` is ${OLDEST}, ${DAYS} days ago. Re-verify APRs, rewards categories, welcome offers, and annual fees against issuer sites, then bump \`VERIFIED\`/\`CHECKED\` in that file."
