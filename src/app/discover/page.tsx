@@ -9,12 +9,20 @@ import {
   VerifiedAt,
 } from "@/components/ui";
 import { useArsenalStore } from "@/lib/store";
+import { simulateWallet } from "@/lib/engines/simulator";
 import type { Card } from "@/lib/types";
 import { formatCurrency } from "@/lib/utils";
+
+interface Candidate {
+  card: Card;
+  incrementalNet: number;
+  feeDelta: number;
+}
 
 export default function DiscoverPage() {
   const profile = useArsenalStore((s) => s.profile);
   const catalog = useArsenalStore((s) => s.catalog);
+  const toggleOwnedCard = useArsenalStore((s) => s.toggleOwnedCard);
   const [noFeeOnly, setNoFeeOnly] = useState(profile.feeTolerance === "none");
   const [travel, setTravel] = useState(
     profile.goals.some((g) =>
@@ -23,7 +31,7 @@ export default function DiscoverPage() {
   );
   const [simple, setSimple] = useState(profile.desiredComplexity === "simple");
 
-  const results = useMemo(() => {
+  const results = useMemo<Candidate[]>(() => {
     const owned = new Set(profile.ownedCards.map((o) => o.cardId));
     return catalog
       .filter((c) => c.active && !owned.has(c.id))
@@ -37,15 +45,25 @@ export default function DiscoverPage() {
           : true
       )
       .filter((c) => (simple ? c.complexity !== "advanced" : true))
-      .sort((a, b) => scoreCard(b, profile.goals) - scoreCard(a, profile.goals));
-  }, [catalog, profile.ownedCards, noFeeOnly, travel, simple, profile.goals]);
+      .map((card) => {
+        const diff = simulateWallet(profile, catalog, {
+          addCardIds: [card.id],
+        });
+        return {
+          card,
+          incrementalNet: diff.incrementalNet,
+          feeDelta: diff.feeDelta,
+        };
+      })
+      .sort((a, b) => b.incrementalNet - a.incrementalNet);
+  }, [catalog, profile, noFeeOnly, travel, simple]);
 
   return (
     <div>
       <PageHeader
         eyebrow="Discover"
         title="Personalized catalog"
-        description="Filtered by goals and fee tolerance."
+        description="Ranked by how much each card would actually add to your current wallet, not just advertised value."
       />
 
       <Panel className="mb-6 animate-rise" title="Filters">
@@ -84,8 +102,12 @@ export default function DiscoverPage() {
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 animate-rise">
-          {results.map((c) => (
-            <CardTile key={c.id} card={c} />
+          {results.map((r) => (
+            <CardTile
+              key={r.card.id}
+              candidate={r}
+              onAdd={() => toggleOwnedCard(r.card.id)}
+            />
           ))}
         </div>
       )}
@@ -93,16 +115,15 @@ export default function DiscoverPage() {
   );
 }
 
-function scoreCard(card: Card, goals: string[]): number {
-  let s = 0;
-  if (goals.includes("no_annual_fees") && card.annualFee === 0) s += 3;
-  if (goals.includes("travel_rewards") && card.tags.includes("travel")) s += 2;
-  if (goals.includes("signup_bonuses") && card.welcomeOffer) s += 2;
-  if (card.welcomeOffer) s += card.welcomeOffer.estimatedValue / 500;
-  return s;
-}
-
-function CardTile({ card }: { card: Card }) {
+function CardTile({
+  candidate,
+  onAdd,
+}: {
+  candidate: Candidate;
+  onAdd: () => void;
+}) {
+  const { card, incrementalNet, feeDelta } = candidate;
+  const worthIt = incrementalNet > 0;
   return (
     <Panel>
       <div className="flex items-start justify-between gap-2">
@@ -116,17 +137,40 @@ function CardTile({ card }: { card: Card }) {
           {card.annualFee === 0 ? "No fee" : formatCurrency(card.annualFee)}
         </Badge>
       </div>
+
+      <div className="mt-3 flex items-center gap-2">
+        <Badge tone={worthIt ? "signal" : "amber"}>
+          {worthIt ? "+" : ""}
+          {formatCurrency(incrementalNet)}/yr if added
+        </Badge>
+        {feeDelta !== 0 && (
+          <span className="text-xs text-bone-dim">
+            ({feeDelta > 0 ? "+" : ""}
+            {formatCurrency(feeDelta)} in fees)
+          </span>
+        )}
+      </div>
+
       {card.welcomeOffer && (
         <p className="mt-3 text-sm text-bone-muted">
           {card.welcomeOffer.description}{" "}
           <span className="text-signal">
-            (~{formatCurrency(card.welcomeOffer.estimatedValue)} est.)
+            (~{formatCurrency(card.welcomeOffer.estimatedValue)} est.,
+            not counted in the number above)
           </span>
         </p>
       )}
       <p className="mt-2 text-xs text-bone-dim capitalize">
         {card.complexity} · {card.rewardProgram}
       </p>
+
+      <button
+        type="button"
+        onClick={onAdd}
+        className="mt-4 w-full rounded-lg border border-white/10 py-2 text-sm text-bone-muted transition hover:border-white/30 hover:text-bone"
+      >
+        Add to my wallet
+      </button>
     </Panel>
   );
 }
